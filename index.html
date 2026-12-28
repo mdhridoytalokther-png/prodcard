@@ -75,6 +75,26 @@ body{background:#0d1117;color:#e6edf3}
   firebase.initializeApp(firebaseConfig);
   const auth = firebase.auth();
   const db = firebase.firestore();
+  function loginGoogle() {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(function (e) { alert("লগইন হয়নি: " + e.message); });
+}
+function logoutUser() { auth.signOut(); }
+function showLoginButton(user) {
+  let b = document.getElementById("loginbtn");
+  if (!b) {
+    b = document.createElement("button");
+    b.id = "loginbtn";
+    b.style.cssText = "margin:8px 0;padding:10px;width:100%;border-radius:10px;border:1px solid #58a6ff;background:#161b22;color:#58a6ff;font-size:15px;cursor:pointer";
+    document.body.prepend(b);
+  }
+  if (user) { b.textContent = user.email + " (লগআউট)"; b.onclick = logoutUser; }
+  else { b.textContent = "জিমেল দিয়ে লগইন"; b.onclick = loginGoogle; }
+}
+auth.onAuthStateChanged(function (user) {
+  if (document.body) showLoginButton(user);
+  else document.addEventListener("DOMContentLoaded", function () { showLoginButton(user); });
+});
 </script>  
 </head>
 <body>
