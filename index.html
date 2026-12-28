@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1a7f37">
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a7f37">
+<title>প্রোডাক্ট কার্ড</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:"Noto Sans Bengali","Kalpurush","Nirmala UI",sans-serif;margin:0;padding:8px;background:#f6f8fa;color:#1f2328}
+h1{font-size:17px;margin:2px 2px 6px;display:flex;align-items:center;gap:6px}
+#q{width:100%;font-size:16px;padding:9px;border:1px solid #d0d7de;border-radius:10px;font-family:inherit;background:#fff;color:inherit}
+.sum{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:8px 10px;margin:6px 0 4px;font-size:13px;line-height:1.6}
+.sum b{color:#0969da;font-size:15px}
+.count{font-size:12px;color:#57606a;margin:4px 2px 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.card[hidden]{display:none}
+.ph{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;border:2px dashed #d0d7de;border-radius:8px;overflow:hidden;font-size:12px;color:#8c959f;cursor:pointer}
+.ph input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph.has span{display:none}
+.line{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:12px;color:#57606a}
+.line b{font-size:13px;color:#0969da;white-space:nowrap}
+.line.tot b{color:#1f2328}
+.edit{margin-top:2px;font-size:13px;padding:7px;border:1px solid #0969da;border-radius:8px;background:#fff;color:#0969da;font-family:inherit;cursor:pointer;width:100%}
+.nm{font-weight:600;font-size:13px;line-height:1.3;word-break:break-word}
+.pk{font-size:11px;color:#57606a}
+.det{font-size:11px;color:#57606a;line-height:1.35}
+.profit{font-weight:700;color:#1a7f37}
+.loss{font-weight:700;color:#cf222e}
+.warn{color:#9a6700}
+.note{font-size:12px;color:#57606a;margin:10px 2px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal[hidden]{display:none}
+.box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}
+.box h2{font-size:17px;margin:0}
+.box label{font-size:14px;color:#57606a;display:flex;flex-direction:column;gap:4px}
+.box input{font-size:18px;padding:9px;border:1px solid #d0d7de;border-radius:8px;font-family:inherit;width:100%;background:#fff;color:inherit}
+.btns{display:flex;gap:8px;margin-top:6px}
+.btns button{flex:1;font-size:16px;padding:10px;border-radius:8px;font-family:inherit;border:1px solid #d0d7de;background:#fff;color:inherit;cursor:pointer}
+.btns .save{background:#1a7f37;border-color:#1a7f37;color:#fff}
+@media(prefers-color-scheme:dark){
+body{background:#0d1117;color:#e6edf3}
+.card,#q,.box,.box input,.edit,.btns button{background:#161b22;border-color:#30363d;color:#e6edf3}
+.ph{border-color:#30363d;color:#6e7681}
+.edit{color:#58a6ff;border-color:#58a6ff}
+.count,.note,.box label,.line{color:#8b949e}
+.sum{background:#161b22;border-color:#30363d}
+.sum b{color:#58a6ff}
+.line b{color:#58a6ff}
+.line.tot b{color:#e6edf3}
+.profit{color:#3fb950}
+.loss{color:#f85149}
+}
+</style>
+</head>
+<body>
+<h1><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="10" fill="#1a7f37"/><path d="M12 16h14l10 8-10 8H12z" fill="#ffffff"/><circle cx="18" cy="24" r="2.5" fill="#1a7f37"/></svg>প্রোডাক্ট কার্ড</h1>
+<input id="q" type="search" placeholder="প্রোডাক্টের নাম লিখে খুঁজুন" autocomplete="off">
+<div class="sum" id="sum"></div>
+<div class="count" id="count"></div>
+<div class="grid" id="grid"></div>
+<p class="note">রেট বদলাতে কার্ডের "✎ রেট" চাপুন। সব এই ফোনে সেভ থাকবে।</p>
+
+<div id="modal" hidden>
+  <div class="box">
+    <h2 id="mt"></h2>
+    <label>ডিলার রেট (প্রতি পিস)<input id="mb" type="number" inputmode="decimal"></label>
+    <label>দোকানদার রেট (প্রতি পিস)<input id="ms" type="number" inputmode="decimal"></label>
+    <label id="mpw" hidden>পিস সংখ্যা<input id="mp" type="number" inputmode="decimal"></label>
+    <div class="btns"><button id="cancel">বাতিল</button><button id="save" class="save">সেভ</button></div>
+  </div>
+</div>
+
+<script>
+const __PRODUCTS_TMP = [
+  { name: "মিনিপপ", rate: 240 },
+  { name: "মিঃ ম্যাংগো", rate: 160 },
+  { name: "মাই লাভ", rate: 360 },
+  { name: "অক্রোগোনাল বক্স", rate: 88 },
+  { name: "অভাল বক্স", rate: 130 },
+  { name: "পিক মি পপ", rate: 240 },
+  { name: "রোল ওয়েফার", rate: 260 },
+  { name: "পালস ক্যান্ডি ২০০ পিসের জার", rate: 272 },
+  { name: "সুটো ট্রে (২০)", rate: 215 },
+  { name: "রেসিং কার", rate: 360 },
+  { name: "সিকজার ২০ পিসের বক্স", rate: 300 },
+  { name: "সিকজার ২৫ পিসের বক্স", rate: 200 },
+  { name: "ফিডার ২৫ পিসের জার", rate: 375 },
+  { name: "স্মাইল কিনডার", rate: 355 },
+  { name: "সুইট হার্ট", rate: 130 },
+  { name: "পুতুল ২০ পিসের জার", rate: 460 },
+  { name: "ডেইরি মিল্ক ৯ পিসের বক্স", rate: 405 },
+  { name: "ডেইরি মিল্ক ২৪ পিসের বক্স", rate: 188 },
+  { name: "ডেইরি মিল্ক ৩০ পিসের বক্স", rate: 240 },
+  { name: "ট্রিট ২০ পিসের বক্স", rate: 80 },
+  { name: "কিউট বক্স", rate: 56 },
+  { name: "টুইনফান", rate: 200 },
+  { name: "টুইস্ট ৭৫ পিসের জার", rate: 306 },
+  { name: "ওয়ারলি ললিপপ", rate: 260 },
+  { name: "ইয়ামি ৮০০ গ্রাম", rate: 166 },
+  { name: "আইপপ বড়", rate: 396 },
+  { name: "আইপপ ছোট", rate: 300 },
+  { name: "চকোবল ২৪ পিসের পলি", rate: 192 },
+  { name: "জেলি ক্যান্ডি", rate: 600 },
+  { name: "ভ্যারাইটিজ ললিপপ", rate: 328 },
+  { name: "মোটর সাইকেল", rate: 342 },
+  { name: "ওরিও মামা", rate: 80 },
+  { name: "সিপকো পাতা ৮ গ্রাম", rate: 120 },
+  { name: "সিপকো ২০০ গ্রাম", rate: 80 },
+  { name: "সিপকো ৫০০ গ্রাম", rate: 250 },
+  { name: "সিপকো ১ কেজি", rate: 490 },
+  { name: "পাতা ললিপপ", rate: 270 },
+  { name: "শুকোজ পলি", rate: 180 },
+  { name: "কিন্ডার জয় ১৬ পিসের বক্স", rate: 528 },
+  { name: "JELLY PUDING", rate: 143 },
+  { name: "oreo mama 35pcs jar", rate: 140 },
+  { name: "premio 12 box", rate: 80 },
+
+  { name: "এসর টেড ললিপপ", rate: null },
+  { name: "বাবুল গাম", rate: 350 },
+  { name: "বাবুল গাম স্টিক", rate: 168 },
+  { name: "বেবিলন", rate: 600 },
+  { name: "বাঁশি ললিপপ", rate: 160 },
+  { name: "ফিডার ২০ পিসের জার", rate: 380 },
+  { name: "বিগ কিন্ডারজয়", rate: 460 },
+  { name: "বিগ মামা", rate: 480 },
+  { name: "বিগ টয় ৮ পিসের জার", rate: 162 },
+  { name: "ব্রিসটার", rate: 680 },
+  { name: "ব্রো ক্রিস্পি পলি", rate: 275 },
+  { name: "ব্রো ক্রিস্পি বক্স", rate: 166 },
+  { name: "ব্রো ক্রিস্পি জার", rate: 80 },
+  { name: "সেলেব্রেটি বক্স", rate: 155 },
+  { name: "চকোচকো ১০০ পিসের জার", rate: 176 },
+  { name: "চকোমেগা ৫০ পিসের জার", rate: 150 },
+  { name: "চকোমেগা ১০০ পিসের জার", rate: 180 },
+  { name: "চকো বিন", rate: 600 },
+  { name: "কফি চক লেট", rate: 96 },
+  { name: "কোন ২০ পিসের জার", rate: 300 },
+  { name: "ডিভাইনো ২৫ পিসের বক্স", rate: 600 },
+  { name: "ডিভাইনো লাভ বক্স", rate: 200 },
+  { name: "ডিভাইনো ৩০ পিসের বক্স", rate: 125 },
+  { name: "ডিভাইনো ১০ পিসের বক্স", rate: 240 },
+  { name: "ডিভাইনো স্মাইলবক্স", rate: 80 },
+  { name: "ডিভাইনো চকলেট বার", rate: 176 },
+  { name: "লেয়ার ৩০ পিসের বাটি", rate: 117 },
+  { name: "লেয়ার ৩০০ পিসের জার", rate: 210 },
+  { name: "ইউরো মামা ওয়েফার", rate: 250 },
+  { name: "ফুটো ক্যান্ডি জার", rate: 470 },
+  { name: "ফুটফিল ২০০ পিসের জার", rate: 240 },
+  { name: "ফুটফিল ৭৫ পিসের বক্স", rate: 300 },
+  { name: "প্লো স্টিক ১০০ পিসের জার", rate: 108 },
+  { name: "লুকোজ বক্স", rate: 400 },
+  { name: "কিন্ডারজয় ২২ পিসের জার", rate: 118 },
+  { name: "কিং মামা", rate: 220 },
+  { name: "জগ ললিপপ", rate: 140 },
+  { name: "কোকো ক্যান্ডি জার", rate: 300 },
+  { name: "মেগা ললিপপ", rate: 280 },
+  { name: "মিনি সেলিব্রেটি", rate: 76 },
+  { name: "মিনি লাভ", rate: 150 }
+];
+
+
+
+
+
+const DATA = __PRODUCTS_TMP.map(p => [p.name, p.rate]);
+
+const bn = s => String(s).replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+const piecesFromName = name => {
+  const m = bn(name).match(/(\d+)\s*পিস/);
+  return m ? Number(m[1]) : 0;
+};
+const packOf = name => {
+  const m = bn(name).match(/(\d+)\s*(পিস|গ্রাম|কেজি)/);
+  return m ? m[1] + " " + m[2] : "";
+};
+const KEY = "pcard4";
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { store = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+
+const grid = document.getElementById("grid");
+const q = document.getElementById("q");
+const countEl = document.getElementById("count");
+const modal = document.getElementById("modal");
+let editing = null;
+
+const money = n => Math.round(n * 100) / 100 + " ৳";
+const pieceOf = i => piecesFromName(DATA[i][0]) || Number(store[i]?.p) || 0;
+// শিটের বয়ামের দাম ÷ পিস = এক পিসের ডিলার রেট (ডিফল্ট)
+const defaultB = i => {
+  const pc = piecesFromName(DATA[i][0]);
+  const jar = DATA[i][1];
+  return (pc && jar !== null) ? Math.round(jar / pc * 100) / 100 : null;
+};
+// নিজে লেখা রেট আগে, না থাকলে শিটের ডিফল্ট
+const effB = i => {
+  const st = store[i] || {};
+  if (st.b !== undefined && st.b !== null && st.b !== "") return Number(st.b);
+  return defaultB(i);
+};
+
+function cardInner(i) {
+  const d = DATA[i];
+  const st = store[i] || {};
+  const bVal = effB(i);
+  const hasB = bVal !== null;
+  const hasS = st.s !== undefined && st.s !== null && st.s !== "";
+  const p = pieceOf(i);
+  const bRate = hasB ? bVal + " ৳" : "—";
+  const sRate = hasS ? st.s + " ৳" : "—";
+  const totD = hasB && p ? money(p * bVal) : "—";
+  const totS = hasS && p ? money(p * Number(st.s)) : "—";
+  return `
+    <label class="ph ${st.photo ? "has" : ""}"><span>ছবি যোগ করুন</span>${st.photo ? `<img src="${st.photo}" alt="">` : ""}<input type="file" accept="image/*" data-photo="${i}"></label>
+    <div class="nm">${d[0]}</div>
+    <div class="line"><span>পিস</span><b>${p || "—"}</b></div>
+    <div class="line"><span>ডিলার রেট (এক পিস)</span><b>${bRate}</b></div>
+    <div class="line"><span>বিক্রি রেট (এক পিস)</span><b>${sRate}</b></div>
+    <div class="line tot"><span>মোট ডিলার রেট</span><b>${totD}</b></div>
+    <div class="line tot"><span>মোট দোকানদার রেট</span><b>${totS}</b></div>
+    <button class="edit" data-edit="${i}">রেট বদলান</button>`;
+}
+
+function updateSum() {
+  let n = 0, totD = 0, totS = 0;
+  DATA.forEach((d, i) => {
+    const st = store[i] || {};
+    const p = pieceOf(i);
+    const bVal = effB(i);
+    const hasS = st.s !== undefined && st.s !== null && st.s !== "";
+    if (p && bVal !== null && hasS) {
+      n++;
+      totD += p * bVal;
+      totS += p * Number(st.s);
+    }
+  });
+  document.getElementById("sum").innerHTML =
+    `সব প্রোডাক্ট মিলিয়ে (রেট বসানো ${n} টা)<br>` +
+    `মোট ডিলার রেট: <b>${money(totD)}</b> · মোট দোকানদার রেট: <b>${money(totS)}</b>`;
+}
+
+function render() {
+  updateSum();
+  grid.innerHTML = DATA.map((d, i) =>
+    `<div class="card" data-name="${d[0].toLowerCase()}" data-i="${i}">${cardInner(i)}</div>`
+  ).join("");
+  filter();
+}
+
+function filter() {
+  const f = q.value.trim().toLowerCase();
+  let shown = 0;
+  grid.querySelectorAll(".card").forEach(c => {
+    const hit = !f || c.dataset.name.includes(f) || bn(c.dataset.name).includes(bn(f));
+    c.hidden = !hit;
+    if (hit) shown++;
+  });
+  countEl.textContent = shown + " টি প্রোডাক্ট";
+}
+q.addEventListener("input", filter);
+
+function openEdit(i) {
+  editing = i;
+  const st = store[i] || {};
+  document.getElementById("mt").textContent = DATA[i][0];
+  document.getElementById("mb").value = effB(i) ?? "";
+  document.getElementById("ms").value = st.s ?? "";
+  const needP = !piecesFromName(DATA[i][0]);
+  document.getElementById("mpw").hidden = !needP;
+  document.getElementById("mp").value = needP ? (st.p ?? "") : "";
+  modal.hidden = false;
+}
+function closeEdit() { modal.hidden = true; editing = null; }
+
+document.getElementById("cancel").addEventListener("click", closeEdit);
+document.getElementById("save").addEventListener("click", () => {
+  if (editing === null) return;
+  const i = editing;
+  const b = document.getElementById("mb").value;
+  const s = document.getElementById("ms").value;
+  const pv = document.getElementById("mp").value;
+  const cur = store[i] || {};
+  store[i] = Object.assign({}, cur, {
+    b: b === "" ? "" : Number(b),
+    s: s === "" ? "" : Number(s),
+    p: pv === "" ? (cur.p ?? "") : Number(pv)
+  });
+  save();
+  closeEdit();
+  render();
+});
+modal.addEventListener("click", e => { if (e.target === modal) closeEdit(); });
+
+grid.addEventListener("click", e => {
+  const btn = e.target.closest("[data-edit]");
+  if (btn) openEdit(Number(btn.dataset.edit));
+});
+
+grid.addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  const i = e.target.dataset.photo;
+  if (!f || i === undefined) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    const s = Math.min(1, 160 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * s);
+    c.height = Math.round(img.height * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    store[i] = Object.assign({}, store[i] || {}, { photo: c.toDataURL("image/jpeg", 0.7) });
+    save();
+    URL.revokeObjectURL(url);
+    render();
+  };
+  img.src = url;
+});
+
+render();
+</script>
+</body>
+</html>
