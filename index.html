@@ -15,6 +15,9 @@
 body{font-family:"Noto Sans Bengali","Kalpurush","Nirmala UI",sans-serif;margin:0;padding:8px;background:#f6f8fa;color:#1f2328}
 h1{font-size:17px;margin:2px 2px 6px;display:flex;align-items:center;gap:6px}
 #q{width:100%;font-size:16px;padding:9px;border:1px solid #d0d7de;border-radius:10px;font-family:inherit;background:#fff;color:inherit}
+.top{display:flex;gap:6px;align-items:center;margin-bottom:2px}
+.top #q{width:auto;flex:1}
+.addbtn{font-size:14px;padding:9px 12px;border-radius:10px;border:1px solid #1a7f37;background:#1a7f37;color:#fff;font-family:inherit;cursor:pointer;white-space:nowrap}
 .sum{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:8px 10px;margin:6px 0 4px;font-size:13px;line-height:1.6}
 .sum b{color:#0969da;font-size:15px}
 .count{font-size:12px;color:#57606a;margin:4px 2px 6px}
@@ -31,11 +34,6 @@ h1{font-size:17px;margin:2px 2px 6px;display:flex;align-items:center;gap:6px}
 .line.tot b{color:#1f2328}
 .edit{margin-top:2px;font-size:13px;padding:7px;border:1px solid #0969da;border-radius:8px;background:#fff;color:#0969da;font-family:inherit;cursor:pointer;width:100%}
 .nm{font-weight:600;font-size:13px;line-height:1.3;word-break:break-word}
-.pk{font-size:11px;color:#57606a}
-.det{font-size:11px;color:#57606a;line-height:1.35}
-.profit{font-weight:700;color:#1a7f37}
-.loss{font-weight:700;color:#cf222e}
-.warn{color:#9a6700}
 .note{font-size:12px;color:#57606a;margin:10px 2px}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 #modal[hidden]{display:none}
@@ -43,21 +41,25 @@ h1{font-size:17px;margin:2px 2px 6px;display:flex;align-items:center;gap:6px}
 .box h2{font-size:17px;margin:0}
 .box label{font-size:14px;color:#57606a;display:flex;flex-direction:column;gap:4px}
 .box input{font-size:18px;padding:9px;border:1px solid #d0d7de;border-radius:8px;font-family:inherit;width:100%;background:#fff;color:inherit}
+.prev{font-size:13px;color:#57606a;line-height:1.6;min-height:4px}
+.prev b{color:#0969da}
 .btns{display:flex;gap:8px;margin-top:6px}
 .btns button{flex:1;font-size:16px;padding:10px;border-radius:8px;font-family:inherit;border:1px solid #d0d7de;background:#fff;color:inherit;cursor:pointer}
 .btns .save{background:#1a7f37;border-color:#1a7f37;color:#fff}
+.box .del{width:100%;font-size:14px;padding:9px;border-radius:8px;font-family:inherit;border:1px solid #cf222e;background:#fff;color:#cf222e;cursor:pointer}
+.box .del[hidden]{display:none}
 @media(prefers-color-scheme:dark){
 body{background:#0d1117;color:#e6edf3}
 .card,#q,.box,.box input,.edit,.btns button{background:#161b22;border-color:#30363d;color:#e6edf3}
 .ph{border-color:#30363d;color:#6e7681}
 .edit{color:#58a6ff;border-color:#58a6ff}
-.count,.note,.box label,.line{color:#8b949e}
+.count,.note,.box label,.line,.prev{color:#8b949e}
 .sum{background:#161b22;border-color:#30363d}
 .sum b{color:#58a6ff}
 .line b{color:#58a6ff}
+.prev b{color:#58a6ff}
 .line.tot b{color:#e6edf3}
-.profit{color:#3fb950}
-.loss{color:#f85149}
+.box .del{background:#161b22;color:#f85149;border-color:#f85149}
 }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -95,23 +97,29 @@ auth.onAuthStateChanged(function (user) {
   if (document.body) showLoginButton(user);
   else document.addEventListener("DOMContentLoaded", function () { showLoginButton(user); });
 });
-</script>  
+</script>
 </head>
 <body>
 <h1><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="10" fill="#1a7f37"/><path d="M12 16h14l10 8-10 8H12z" fill="#ffffff"/><circle cx="18" cy="24" r="2.5" fill="#1a7f37"/></svg>প্রোডাক্ট কার্ড</h1>
-<input id="q" type="search" placeholder="প্রোডাক্টের নাম লিখে খুঁজুন" autocomplete="off">
+<div class="top">
+  <input id="q" type="search" placeholder="প্রোডাক্টের নাম লিখে খুঁজুন" autocomplete="off">
+  <button id="addnew" class="addbtn">+ নতুন</button>
+</div>
 <div class="sum" id="sum"></div>
 <div class="count" id="count"></div>
 <div class="grid" id="grid"></div>
-<p class="note">রেট বদলাতে কার্ডের "✎ রেট" চাপুন। সব এই ফোনে সেভ থাকবে।</p>
+<p class="note">রেট বা নাম বদলাতে কার্ডের "রেট বদলান" চাপুন। সব এই ফোনে সেভ থাকবে।</p>
 
 <div id="modal" hidden>
   <div class="box">
     <h2 id="mt"></h2>
-    <label>ডিলার রেট (প্রতি পিস)<input id="mb" type="number" inputmode="decimal"></label>
-    <label>দোকানদার রেট (প্রতি পিস)<input id="ms" type="number" inputmode="decimal"></label>
-    <label id="mpw" hidden>পিস সংখ্যা<input id="mp" type="number" inputmode="decimal"></label>
+    <label>প্রোডাক্টের নাম<input id="mn" type="text"></label>
+    <label>ডিলার রেট (বয়াম)<input id="mb" type="number" inputmode="decimal"></label>
+    <label>দোকানদার রেট (বয়াম)<input id="ms" type="number" inputmode="decimal"></label>
+    <label>পিস সংখ্যা<input id="mp" type="number" inputmode="numeric"></label>
+    <div class="prev" id="prev"></div>
     <div class="btns"><button id="cancel">বাতিল</button><button id="save" class="save">সেভ</button></div>
+    <button id="del" class="del" hidden>প্রোডাক্ট মুছুন</button>
   </div>
 </div>
 
@@ -203,93 +211,108 @@ const __PRODUCTS_TMP = [
   { name: "মিনি লাভ", rate: 150 }
 ];
 
-
-
-
-
-const DATA = __PRODUCTS_TMP.map(p => [p.name, p.rate]);
-
 const bn = s => String(s).replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
 const piecesFromName = name => {
   const m = bn(name).match(/(\d+)\s*পিস/);
   return m ? Number(m[1]) : 0;
 };
-const packOf = name => {
-  const m = bn(name).match(/(\d+)\s*(পিস|গ্রাম|কেজি)/);
-  return m ? m[1] + " " + m[2] : "";
-};
-const KEY = "pcard4";
-let store = {};
-try { store = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { store = {}; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// প্রতিটা প্রোডাক্ট: { id, name, pieces, lotD (বয়ামের ডিলার রেট), lotS (বয়ামের দোকানদার রেট), photo }
+const KEY = "pcard5";
+const OLD_KEY = "pcard4";
+let products = [];
+let nextId = 1;
+
+const isSet = v => v !== null && v !== undefined && v !== "";
+const money = n => Math.round(n * 100) / 100 + " ৳";
+const perPiece = (lot, pieces) => (isSet(lot) && pieces > 0) ? Math.round(lot / pieces * 100) / 100 : null;
+const fmtPer = v => v === null ? "—" : v + " ৳";
+
+function seedFromTmp() {
+  return __PRODUCTS_TMP.map((p, i) => ({
+    id: i + 1,
+    name: p.name,
+    pieces: piecesFromName(p.name),
+    lotD: p.rate === null ? null : p.rate,
+    lotS: null,
+    photo: ""
+  }));
+}
+
+// আগের সংস্করণের (পিস-প্রতি রেট) ডেটা নতুন বয়াম-ভিত্তিক গঠনে আনা
+function migrateOld(old) {
+  return seedFromTmp().map((pr, i) => {
+    const st = old[i] || {};
+    const pc = Number(st.p) || pr.pieces || 0;
+    let lotD = pr.lotD;
+    if (isSet(st.b) && pc) lotD = Number(st.b) * pc;
+    let lotS = null;
+    if (isSet(st.s) && pc) lotS = Number(st.s) * pc;
+    return { id: pr.id, name: pr.name, pieces: pc, lotD: lotD, lotS: lotS, photo: st.photo || "" };
+  });
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ products: products, nextId: nextId })); } catch (e) {}
+}
+
+function load() {
+  try {
+    const cur = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (cur && Array.isArray(cur.products)) {
+      products = cur.products;
+    } else {
+      const old = JSON.parse(localStorage.getItem(OLD_KEY) || "null");
+      products = old ? migrateOld(old) : seedFromTmp();
+    }
+  } catch (e) {
+    products = seedFromTmp();
+  }
+  nextId = Math.max(0, ...products.map(p => p.id)) + 1;
+  save();
+}
 
 const grid = document.getElementById("grid");
 const q = document.getElementById("q");
 const countEl = document.getElementById("count");
 const modal = document.getElementById("modal");
-let editing = null;
+const mt = document.getElementById("mt");
+const mn = document.getElementById("mn");
+const mb = document.getElementById("mb");
+const ms = document.getElementById("ms");
+const mp = document.getElementById("mp");
+const prev = document.getElementById("prev");
+const delBtn = document.getElementById("del");
+let mode = null;      // "edit" বা "add"
+let editId = null;
 
-const money = n => Math.round(n * 100) / 100 + " ৳";
-const pieceOf = i => piecesFromName(DATA[i][0]) || Number(store[i]?.p) || 0;
-// শিটের বয়ামের দাম ÷ পিস = এক পিসের ডিলার রেট (ডিফল্ট)
-const defaultB = i => {
-  const pc = piecesFromName(DATA[i][0]);
-  const jar = DATA[i][1];
-  return (pc && jar !== null) ? Math.round(jar / pc * 100) / 100 : null;
-};
-// নিজে লেখা রেট আগে, না থাকলে শিটের ডিফল্ট
-const effB = i => {
-  const st = store[i] || {};
-  if (st.b !== undefined && st.b !== null && st.b !== "") return Number(st.b);
-  return defaultB(i);
-};
-
-function cardInner(i) {
-  const d = DATA[i];
-  const st = store[i] || {};
-  const bVal = effB(i);
-  const hasB = bVal !== null;
-  const hasS = st.s !== undefined && st.s !== null && st.s !== "";
-  const p = pieceOf(i);
-  const bRate = hasB ? bVal + " ৳" : "—";
-  const sRate = hasS ? st.s + " ৳" : "—";
-  const totD = hasB && p ? money(p * bVal) : "—";
-  const totS = hasS && p ? money(p * Number(st.s)) : "—";
+function cardInner(p) {
+  const dP = perPiece(p.lotD, p.pieces);
+  const sP = perPiece(p.lotS, p.pieces);
   return `
-    <label class="ph ${st.photo ? "has" : ""}"><span>ছবি যোগ করুন</span>${st.photo ? `<img src="${st.photo}" alt="">` : ""}<input type="file" accept="image/*" data-photo="${i}"></label>
-    <div class="nm">${d[0]}</div>
-    <div class="line"><span>পিস</span><b>${p || "—"}</b></div>
-    <div class="line"><span>ডিলার রেট (এক পিস)</span><b>${bRate}</b></div>
-    <div class="line"><span>বিক্রি রেট (এক পিস)</span><b>${sRate}</b></div>
-    <div class="line tot"><span>মোট ডিলার রেট</span><b>${totD}</b></div>
-    <div class="line tot"><span>মোট দোকানদার রেট</span><b>${totS}</b></div>
-    <button class="edit" data-edit="${i}">রেট বদলান</button>`;
+    <label class="ph ${p.photo ? "has" : ""}"><span>ছবি যোগ করুন</span>${p.photo ? `<img src="${p.photo}" alt="">` : ""}<input type="file" accept="image/*" data-photo="${p.id}"></label>
+    <div class="nm">${esc(p.name)}</div>
+    <div class="line"><span>পিস</span><b>${p.pieces || "—"}</b></div>
+    <div class="line"><span>ডিলার রেট (এক পিস)</span><b>${fmtPer(dP)}</b></div>
+    <div class="line"><span>বিক্রি রেট (এক পিস)</span><b>${fmtPer(sP)}</b></div>
+    <div class="line tot"><span>বয়ামের ডিলার রেট</span><b>${isSet(p.lotD) ? money(p.lotD) : "—"}</b></div>
+    <div class="line tot"><span>বয়ামের দোকানদার রেট</span><b>${isSet(p.lotS) ? money(p.lotS) : "—"}</b></div>
+    <button class="edit" data-edit="${p.id}">রেট বদলান</button>`;
 }
 
 function updateSum() {
   let n = 0, totD = 0, totS = 0;
-  DATA.forEach((d, i) => {
-    const st = store[i] || {};
-    const p = pieceOf(i);
-    const bVal = effB(i);
-    const hasS = st.s !== undefined && st.s !== null && st.s !== "";
-    if (p && bVal !== null && hasS) {
+  products.forEach(p => {
+    if (p.pieces > 0 && isSet(p.lotD) && isSet(p.lotS)) {
       n++;
-      totD += p * bVal;
-      totS += p * Number(st.s);
+      totD += Number(p.lotD);
+      totS += Number(p.lotS);
     }
   });
   document.getElementById("sum").innerHTML =
     `সব প্রোডাক্ট মিলিয়ে (রেট বসানো ${n} টা)<br>` +
     `মোট ডিলার রেট: <b>${money(totD)}</b> · মোট দোকানদার রেট: <b>${money(totS)}</b>`;
-}
-
-function render() {
-  updateSum();
-  grid.innerHTML = DATA.map((d, i) =>
-    `<div class="card" data-name="${d[0].toLowerCase()}" data-i="${i}">${cardInner(i)}</div>`
-  ).join("");
-  filter();
 }
 
 function filter() {
@@ -302,39 +325,95 @@ function filter() {
   });
   countEl.textContent = shown + " টি প্রোডাক্ট";
 }
+
+function render() {
+  updateSum();
+  grid.innerHTML = products.map(p =>
+    `<div class="card" data-name="${esc(p.name.toLowerCase())}">${cardInner(p)}</div>`
+  ).join("");
+  filter();
+}
+
 q.addEventListener("input", filter);
 
-function openEdit(i) {
-  editing = i;
-  const st = store[i] || {};
-  document.getElementById("mt").textContent = DATA[i][0];
-  document.getElementById("mb").value = effB(i) ?? "";
-  document.getElementById("ms").value = st.s ?? "";
-  const needP = !piecesFromName(DATA[i][0]);
-  document.getElementById("mpw").hidden = !needP;
-  document.getElementById("mp").value = needP ? (st.p ?? "") : "";
+function updatePrev() {
+  const pc = Number(mp.value);
+  const lines = [];
+  if (pc > 0 && mb.value !== "") lines.push(`এক পিস ডিলার রেট: <b>${perPiece(Number(mb.value), pc)} ৳</b>`);
+  if (pc > 0 && ms.value !== "") lines.push(`এক পিস বিক্রি রেট: <b>${perPiece(Number(ms.value), pc)} ৳</b>`);
+  prev.innerHTML = lines.join("<br>");
+}
+[mb, ms, mp].forEach(el => el.addEventListener("input", updatePrev));
+
+function openEdit(id) {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  mode = "edit";
+  editId = id;
+  mt.textContent = p.name;
+  mn.value = p.name;
+  mb.value = isSet(p.lotD) ? p.lotD : "";
+  ms.value = isSet(p.lotS) ? p.lotS : "";
+  mp.value = p.pieces || "";
+  delBtn.hidden = false;
+  updatePrev();
   modal.hidden = false;
 }
-function closeEdit() { modal.hidden = true; editing = null; }
 
+function openAdd() {
+  mode = "add";
+  editId = null;
+  mt.textContent = "নতুন প্রোডাক্ট";
+  mn.value = "";
+  mb.value = "";
+  ms.value = "";
+  mp.value = "";
+  delBtn.hidden = true;
+  updatePrev();
+  modal.hidden = false;
+}
+
+function closeEdit() { modal.hidden = true; mode = null; editId = null; }
+
+document.getElementById("addnew").addEventListener("click", openAdd);
 document.getElementById("cancel").addEventListener("click", closeEdit);
+modal.addEventListener("click", e => { if (e.target === modal) closeEdit(); });
+
 document.getElementById("save").addEventListener("click", () => {
-  if (editing === null) return;
-  const i = editing;
-  const b = document.getElementById("mb").value;
-  const s = document.getElementById("ms").value;
-  const pv = document.getElementById("mp").value;
-  const cur = store[i] || {};
-  store[i] = Object.assign({}, cur, {
-    b: b === "" ? "" : Number(b),
-    s: s === "" ? "" : Number(s),
-    p: pv === "" ? (cur.p ?? "") : Number(pv)
-  });
+  const name = mn.value.trim();
+  const pieces = Number(mp.value);
+  if (!name) { alert("প্রোডাক্টের নাম লিখুন"); return; }
+  if (!(pieces > 0)) { alert("পিস সংখ্যা লিখুন"); return; }
+  const lotD = mb.value === "" ? null : Number(mb.value);
+  const lotS = ms.value === "" ? null : Number(ms.value);
+
+  if (mode === "add") {
+    if (!confirm(`"${name}" নতুন প্রোডাক্ট হিসেবে যোগ করবেন?`)) return;
+    products.push({ id: nextId++, name: name, pieces: pieces, lotD: lotD, lotS: lotS, photo: "" });
+  } else if (mode === "edit") {
+    const p = products.find(x => x.id === editId);
+    if (!p) return;
+    p.name = name;
+    p.pieces = pieces;
+    p.lotD = lotD;
+    p.lotS = lotS;
+  } else {
+    return;
+  }
   save();
   closeEdit();
   render();
 });
-modal.addEventListener("click", e => { if (e.target === modal) closeEdit(); });
+
+delBtn.addEventListener("click", () => {
+  const p = products.find(x => x.id === editId);
+  if (!p) return;
+  if (!confirm(`"${p.name}" মুছে ফেলবেন? এটা ফেরত আনা যাবে না।`)) return;
+  products = products.filter(x => x.id !== editId);
+  save();
+  closeEdit();
+  render();
+});
 
 grid.addEventListener("click", e => {
   const btn = e.target.closest("[data-edit]");
@@ -343,8 +422,10 @@ grid.addEventListener("click", e => {
 
 grid.addEventListener("change", e => {
   const f = e.target.files && e.target.files[0];
-  const i = e.target.dataset.photo;
-  if (!f || i === undefined) return;
+  const id = Number(e.target.dataset.photo);
+  if (!f || !e.target.dataset.photo) return;
+  const p = products.find(x => x.id === id);
+  if (!p) return;
   const url = URL.createObjectURL(f);
   const img = new Image();
   img.onload = () => {
@@ -353,7 +434,7 @@ grid.addEventListener("change", e => {
     c.width = Math.round(img.width * s);
     c.height = Math.round(img.height * s);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    store[i] = Object.assign({}, store[i] || {}, { photo: c.toDataURL("image/jpeg", 0.7) });
+    p.photo = c.toDataURL("image/jpeg", 0.7);
     save();
     URL.revokeObjectURL(url);
     render();
@@ -361,6 +442,7 @@ grid.addEventListener("change", e => {
   img.src = url;
 });
 
+load();
 render();
 </script>
 </body>
