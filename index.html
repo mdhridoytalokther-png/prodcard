@@ -527,7 +527,6 @@ $("save").addEventListener("click", () => {
   const name = mn.value.trim();
   const pieces = Number(mp.value);
   if (!name) { alert(t("needName")); return; }
-  if (!(pieces > 0)) { alert(t("needPieces")); return; }
   const lotD = mb.value === "" ? null : Number(mb.value);
   const lotS = ms.value === "" ? null : Number(ms.value);
 
