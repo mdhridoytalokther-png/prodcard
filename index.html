@@ -348,6 +348,23 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ products: products, nextId: nextId })); } catch (e) {}
 }
 
+// একবারই চলে: বাদ পড়া ৩টা প্রোডাক্ট আগের জায়গায় ফেরানো, সেভ করা রেট ও স্টক বদলায় না
+function restoreMissing() {
+  const FLAG = "pcard_restore_20261231";
+  if (localStorage.getItem(FLAG)) return;
+  const order = CATALOG.map(p => p.id);
+  const seed = seedFromTmp();
+  [11, 12, 14].forEach(id => {
+    const item = seed.find(p => p.id === id);
+    if (!item || products.some(p => p.id === id)) return;
+    let at = products.findIndex(p => order.indexOf(p.id) > order.indexOf(id));
+    if (at < 0) at = products.length;
+    products.splice(at, 0, item);
+  });
+  save();
+  localStorage.setItem(FLAG, "1");
+}
+
 function load() {
   try {
     const cur = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -360,6 +377,7 @@ function load() {
   } catch (e) {
     products = seedFromTmp();
   }
+  try { restoreMissing(); } catch (e) {}
   nextId = Math.max(0, ...products.map(p => p.id)) + 1;
   save();
 }
