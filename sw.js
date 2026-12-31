@@ -1,6 +1,6 @@
 // অফলাইনে চালানোর জন্য ফাইলগুলো ফোনে সেভ রাখে।
-const CACHE = "product-card-v2";
-const FILES = ["index.html", "style.css", "app.js", "data.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = "product-card-v3";
+const FILES = ["index.html", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
