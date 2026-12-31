@@ -328,7 +328,7 @@ let mode = null;
 let editId = null;
 
 const isSet = v => v !== null && v !== undefined && v !== "";
-const money = n => Math.round(n * 100) / 100 + " ৳";
+const money = n => toBn(Math.round(n * 100) / 100) + " ৳";
 const perPiece = (lot, pieces) => (isSet(lot) && pieces > 0) ? Math.round(lot / pieces * 100) / 100 : null;
 const fmtPer = v => v === null ? "—" : v + " ৳";
 
@@ -422,6 +422,7 @@ function showPage() {
   $("count").textContent = (pageList.length ? "পাতা " + (page + 1) + " / " + pageCount() + " · " : "")
     + pageList.length + " " + t("countSuffix");
   if (lang === "en") $("count").textContent = $("count").textContent.replace("পাতা", "Page");
+  else $("count").textContent = toBn($("count").textContent);
 }
 
 function render() {
@@ -590,8 +591,8 @@ auth.onAuthStateChanged(u => {
 function updatePrev() {
   const pc = Number(mp.value);
   const lines = [];
-  if (pc > 0 && mb.value !== "") lines.push(`${t("perD")}: <b>${perPiece(Number(mb.value), pc)} ৳</b>`);
-  if (pc > 0 && ms.value !== "") lines.push(`${t("perS")}: <b>${perPiece(Number(ms.value), pc)} ৳</b>`);
+  if (pc > 0 && mb.value !== "") lines.push(`${t("perD")}: <b>${toBn(perPiece(Number(mb.value), pc))} ৳</b>`);
+  if (pc > 0 && ms.value !== "") lines.push(`${t("perS")}: <b>${toBn(perPiece(Number(ms.value), pc))} ৳</b>`);
   prev.innerHTML = lines.join("<br>");
 }
 
